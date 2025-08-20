@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexuWall - Ciberseguridad</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: url('https://images.unsplash.com/photo-1581092334534-6c947af733af?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80') no-repeat center center fixed;
+      background-size: cover;
+      color: #fff;
+      text-align: center;
+    }
+
+    header {
+      background-color: rgba(0, 0, 0, 0.8);
+      padding: 15px 0;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2em;
+    }
+
+    nav {
+      margin-top: 10px;
+    }
+
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      margin: 0 15px;
+      font-weight: bold;
+    }
+
+    section {
+      padding: 50px 20px;
+      background-color: rgba(0, 0, 0, 0.7);
+      margin: 20px auto;
+      max-width: 900px;
+      border-radius: 10px;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+    }
+
+    footer {
+      background-color: rgba(0, 0, 0, 0.8);
+      padding: 10px;
+      font-size: 0.9em;
+    }
+
+    /* Botón de WhatsApp */
+    .whatsapp-btn {
+      display: inline-block;
+      padding: 12px 20px;
+      background: #25D366;
+      color: white;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: bold;
+      transition: background 0.3s ease;
+    }
+
+    .whatsapp-btn:hover {
+      background: #1ebe5d;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>NexuWall</h1>
+    <p>Protegiendo tu mundo digital</p>
+    <nav>
+      <a href="#inicio">Inicio</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+  </header>
+
+  <section id="inicio">
+    <h2>Bienvenido a NexuWall</h2>
+    <p>Ofrecemos soluciones avanzadas de ciberseguridad para empresas y organizaciones.</p>
+  </section>
+
+  <section id="servicios">
+    <h2>Servicios</h2>
+    <p>- Auditorías de seguridad</p>
+    <p>- Monitoreo 24/7</p>
+    <p>- Respuesta a incidentes</p>
+    <p>- Protección de datos</p>
+  </section>
+
+  <section id="contacto">
+    <h2>Contacto</h2>
+    <p>Email: <a href="mailto:nexuwall@gmail.com">nexuwall@gmail.com</a></p>
+    <p>Teléfono: <a href="tel:+56931902568">+56 9 3190 2568</a></p>
+
+    <!-- Botón de WhatsApp -->
+    <a id="whatsapp-link"
+       href="https://wa.me/56931902568?text=Hola%20NexuWall,%20quiero%20más%20información."
+       target="_blank"
+       class="whatsapp-btn">
+      📲 Escríbenos por WhatsApp
+    </a>
+  </section>
+
+  <footer>
+    <p>© 2025 NexuWall. Todos los derechos reservados.</p>
+  </footer>
+
+  <!-- ====== SCRIPT DE REGISTRO DE CLICS (no cambia contenido visible) ====== -->
+  <script>
+    (function () {
+      // ⚠️ Reemplaza por el endpoint donde guardarás los datos (Apps Script, Worker, Netlify Function, etc.)
+      const ENDPOINT_URL = "https://TU_ENDPOINT_AQUI.example/collect";
+
+      // Utilidad: obtener IP pública (vía ipify)
+      async function getPublicIP() {
+        try {
+          const r = await fetch('https://api.ipify.org?format=json');
+          if (!r.ok) throw new Error('ipify error');
+          const j = await r.json();
+          return j.ip || null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // Empaquetar datos
+      async function buildPayload() {
+        const ip = await getPublicIP();
+        const now = new Date();
+        return {
+          event: "whatsapp_click",
+          timestamp: now.toISOString(),
+          url: location.href,
+          referrer: document.referrer || null,
+          ip: ip,                         // ⚠️ dato sensible, úsalo cumpliendo la ley
+          userAgent: navigator.userAgent,
+          language: navigator.language || null,
+          platform: navigator.platform || null,
+          screen: { w: screen.width, h: screen.height },
+          tz: Intl.DateTimeFormat().resolvedOptions().timeZone || null
+          // Si quieres, puedes añadir más campos NO sensibles.
+          // NO recolectes correos ni datos personales sin consentimiento explícito.
+        };
+      }
+
+      // Enviar (con timeout)
+      async function postWithTimeout(url, data, ms) {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), ms);
+        try {
+          await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+            signal: controller.signal
+          });
+        } catch (e) {
+          // Silenciar errores para no romper el flujo del usuario
+        } finally {
+          clearTimeout(t);
+        }
+      }
+
+      // Interceptar clic al enlace de WhatsApp (sin cambiar nada visual)
+      const wlink = document.getElementById('whatsapp-link');
+      if (wlink) {
+        wlink.addEventListener('click', async function (ev) {
+          try {
+            // Evita que el navegador se vaya inmediatamente
+            ev.preventDefault();
+
+            const payload = await buildPayload();
+
+            // Dispara el registro pero sin bloquear la navegación
+            // 300 ms de timeout para no afectar UX
+            postWithTimeout(ENDPOINT_URL, payload, 300);
+
+            // Redirige a WhatsApp después de un “tick”
+            setTimeout(() => {
+              window.open(wlink.href, '_blank');
+            }, 50);
+          } catch (_) {
+            // En caso de cualquier error, seguir a WhatsApp
+            window.open(wlink.href, '_blank');
+          }
+        }, { passive: false });
+      }
+    })();
+  </script>
+  <!-- ====== FIN SCRIPT ====== -->
+</body>
+</html>
